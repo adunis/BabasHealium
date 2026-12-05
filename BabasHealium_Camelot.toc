@@ -1,0 +1,23 @@
+## Interface: 16001
+## Title: Baba's Healium
+## Notes: A healing user-interface addon that provides up to 15 customizable buttons next to each party or raid members name. Based on FB Healbox.
+## SavedVariables: HealiumGlobal
+## SavedVariablesPerCharacter: Healium, BabasHealiumAppearance
+## Globe: check-classic
+## IconTexture: Interface/Icons/Spell_Holy_LayOnHands
+## Dependencies: Blizzard_AuraContainer
+HealiumVersion.lua
+retail/Healium.lua
+retail/UIDropDownMenuTemplates.xml
+retail/UIDropDownMenu.lua
+retail/HealiumHealButton.lua
+retail/HealiumVisuals.lua
+retail/HealiumSpells.lua
+retail/HealiumSlashCommands.lua
+retail/HealiumConfigPanel.lua
+retail/HealiumMinimapButton.lua
+retail/HealiumMenu.lua
+retail/Healium.xml
+retail/HealiumUnitFrames.xml
+retail/HealiumUnitFrames.lua
+retail/HealiumHealerMode.lua

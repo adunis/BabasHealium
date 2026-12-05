@@ -1,0 +1,334 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
+<!-- The main frame template -->	
+	<Frame name="HealiumUnitFrameTemplate" virtual="true" movable="true" parent="UIParent" hidden="true" enableMouse="true">
+        <Size>
+            <AbsDimension x="120" y="30"/>
+        </Size>
+        <Anchors>
+            <Anchor point="CENTER">
+            </Anchor>
+        </Anchors>
+		<Frames>
+			<Frame parentKey="CaptionBar" enableMouse="true" hidden="false">
+				<Size>
+					<AbsDimension x="120" y="30"/>
+				</Size>			
+				<Anchors>
+					<Anchor point="CENTER">			
+					</Anchor>
+				</Anchors>			
+				<Layers>
+					<Layer level="OVERLAY">
+						<FontString parentKey="Caption" inherits="GameFontNormal">
+							<Size>
+								<AbsDimension x="75" y="20"/>
+							</Size>				
+							<Anchors>
+								<Anchor point="LEFT"/>
+							</Anchors>
+							<Color r="1.0" g="1.0" b="1.0"/>
+						</FontString>
+					</Layer>			
+				</Layers>
+				<Frames>
+					<Button parentKey="CloseButton" inherits="UIPanelCloseButton">
+						<Anchors>
+							<Anchor point="RIGHT">
+								<Offset>
+									<AbsDimension x="-4"/>
+								</Offset>							
+							</Anchor>
+						</Anchors>
+						<Scripts>
+							<OnLoad>self:SetFrameLevel(self:GetParent():GetFrameLevel() + 1)</OnLoad>
+							<OnEnter>HealiumUnitFrames_OnEnter(self:GetParent())</OnEnter>
+							<OnLeave>HealiumUnitFrames_OnLeave(self:GetParent())</OnLeave>							
+							<OnClick>HideParentPanel(self:GetParent())</OnClick>
+						</Scripts>						
+					</Button>
+				</Frames>
+			<Scripts>
+				<OnLoad>
+					if BackdropTemplateMixin then
+						Mixin(self, BackdropTemplateMixin)
+					end
+
+					self:SetBackdrop({
+						bgFile = "Interface\\TutorialFrame\\TutorialFrameBackground", 
+						edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+						tile = true,
+						tileSize = 32,
+						edgeSize = 16,
+						insets = {left = 5, right = 5, top = 5, bottom = 5},
+					})
+				</OnLoad>
+				<OnEnter>HealiumUnitFrames_OnEnter(self)</OnEnter>
+				<OnLeave>HealiumUnitFrames_OnLeave(self)</OnLeave>
+				<OnMouseDown>HealiumUnitFrames_OnMouseDown(self:GetParent(), button)</OnMouseDown>
+				<OnMouseUp>HealiumUnitFrames_OnMouseUp(self:GetParent(), button)</OnMouseUp>		
+			</Scripts>
+			</Frame>
+		</Frames>
+		<Scripts>
+			<OnShow>HealiumUnitFrames_ShowHideFrame(self, true)</OnShow>
+			<OnHide>HealiumUnitFrames_ShowHideFrame(self, false)</OnHide>
+		</Scripts>		
+	</Frame>
+	
+
+	<!-- A template for the healing buttons -->	
+	<!-- This can't have hidden="true" or it will fail to create unit frames during combat. -->
+	<Button name="HealiumHealButtonTemplate" inherits="SecureActionButtonTemplate" virtual="true" enableMouse="true">
+		<Size x="28" y ="28"/>
+		<Layers>
+			<Layer level="BACKGROUND">
+				<Texture parentKey="icon">
+					<Size x="8.4" y="8.4"/>
+					<Anchors><Anchor point="CENTER"/></Anchors>
+				</Texture>
+			</Layer>
+			<Layer level="HIGHLIGHT">
+				<Texture file="Interface/Buttons/ButtonHilight-Square" setAllPoints="true" alphaMode="ADD" />
+			</Layer>
+		</Layers>
+		<PushedTexture file="Interface/Buttons/UI-Quickslot-Depress" />
+		<Frames>
+			<Cooldown parentKey="cooldown" inherits="CooldownFrameTemplate" hidden="true" setAllPoints="true"/>
+			<Frame parentKey="CurseBar" alpha="0">
+				<Size x="36" y="36"/>
+				<Anchors>
+					<Anchor point="CENTER"></Anchor>
+				</Anchors>			
+				<Scripts>
+					<OnLoad>
+						if BackdropTemplateMixin then
+							Mixin(self, BackdropTemplateMixin)
+						end
+
+						self:SetBackdrop({
+							edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+							edgeSize = 28,
+							insets = {left = 0, right = 0, top = 0, bottom = 0},
+						})				
+						
+					</OnLoad>
+				</Scripts>
+			</Frame>				
+		</Frames>
+		<Attributes>
+			<Attribute name="type" value="spell" />
+			<Attribute name="useparent-unit" value="true" />
+			<Attribute name="*unit2" value="target" />
+			<Attribute name="shift-type*" value="" />
+		</Attributes>
+		<Scripts>
+			<OnLoad function="Healium_HealButton_OnLoad" />
+			<OnEnter function="Healium_HealButton_OnEnter" />
+			<OnEvent function="Healium_HealButton_OnEvent" />
+			<OnLeave function="Healium_HealButton_OnLeave" />
+			<OnUpdate function="Healium_HealButton_OnUpdate" />
+			<OnReceiveDrag function="Healium_HealButton_OnReceiveDrag" />
+			<OnDragStart function ="Healium_HealButton_OnDragStart" />
+		</Scripts>
+	</Button>
+
+
+	
+<!-- The unit frame template -->		
+<!-- WARNING
+			!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+		    !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+			DO NOT SET hidden="true" here because it will cause creation of unit frames to fail during combat, and generate an 
+			"action blocked" message, and place an entry into taint.log about CreateFrame()
+			!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+		    !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+-->			
+	<Button name="HealiumUnitFrames_ButtonTemplate" virtual="true" movable="true" enableMouse="true" inherits="SecureActionButtonTemplate">
+		<Size x="120" y="28"/>
+		<Attributes>
+			<Attribute name="type1" value="target" />
+		</Attributes>
+		<Frames>
+			<StatusBar parentKey="HealthBar" minValue="0" maxValue="100" defaultValue="100">
+				<Size x="111" y="24"/>
+				<Anchors>
+					<Anchor point="TOPLEFT">
+						<Offset>
+							<AbsDimension x="7" y="-2"/>
+						</Offset>
+					</Anchor>
+				</Anchors>				
+				<BarTexture file="Interface\TargetingFrame\UI-StatusBar" />
+				<BarColor r="1.0" g="1.0" b="1.0"/>
+				<Layers>
+					<Layer level="OVERLAY">
+						<FontString parentKey="name" text="Unknown Entitiy" inherits="GameFontNormalSmall" maxLines="2" nonspacewrap="true" justifyH="LEFT">
+							<Color r="1.0" g="1.0" b="1.0"/>				
+							<Anchors>
+								<Anchor point="TOPLEFT">
+									<Offset x="10" y="0"/>
+								</Anchor>
+								<Anchor point="BOTTOMRIGHT"/>
+							</Anchors>
+						</FontString>
+						<FontString parentKey="HPText" text="100%" inherits="NumberFontNormalYellow"> <!-- inherits="NumberFontNormalYellow">  -->
+							<Color r="1.0" g="1.0" b="1.0"/>
+							<Anchors> 
+								<Anchor point="RIGHT"> 
+									<Offset x="-5" y="0" /> 
+								</Anchor> 
+							</Anchors> 
+						</FontString>
+						<Texture parentKey="RoleIcon" file="Interface\LFGFrame\UI-LFG-ICON-PORTRAITROLES" hidden="false" >
+							<Size>
+								<AbsDimension x="16" y="16"/>
+							</Size>
+							<Anchors>
+								<Anchor point="RIGHT">
+									<Offset>
+										<AbsDimension x="-2" y="-1"/>
+									</Offset>
+								</Anchor>
+							</Anchors>
+						</Texture>							
+						<Texture parentKey="raidTargetIcon" file="Interface\TargetingFrame\UI-RaidTargetingIcons" hidden="true">
+							<Size>
+								<AbsDimension x="26" y="26"/>
+							</Size>
+							<Anchors>
+								<Anchor point="CENTER">
+									<Offset>
+										<AbsDimension x="0" y="0"/>
+									</Offset>
+								</Anchor>
+							</Anchors>			
+						</Texture>			
+					</Layer>				
+				</Layers>
+				<Scripts>
+					<OnShow>
+						self:SetFrameLevel(self:GetParent():GetFrameLevel() + 2);
+					</OnShow>
+				</Scripts>			
+			</StatusBar>
+			<Frame parentKey="PredictionClipFrame">
+				<Size x="111" y="24"/>
+				<Frames>
+					<StatusBar parentKey="PredictBar" minValue="0" maxValue="100" defaultValue="0" hidden="true">
+						<Size x="111" y="24"/>
+						<BarTexture file="Interface\TargetingFrame\UI-StatusBar" />
+						<BarColor r="0.0" g="0.45" b="0.25" a="1.0"/>
+						<Scripts>
+							<OnLoad>
+								local unitFrame = self:GetParent():GetParent();
+								self:SetPoint("TOPLEFT", unitFrame.HealthBar:GetStatusBarTexture(), "TOPRIGHT", 0, 0);
+								self:SetFrameLevel(unitFrame:GetFrameLevel() + 1);
+							</OnLoad>
+						</Scripts>
+					</StatusBar>
+				</Frames>
+				<Scripts>
+					<OnLoad>
+						local unitFrame = self:GetParent();
+						self:SetAllPoints(unitFrame.HealthBar);
+						self:SetClipsChildren(true);
+						unitFrame.PredictBar = self.PredictBar;
+					</OnLoad>
+				</Scripts>
+			</Frame>
+			<StatusBar parentKey="ManaBar" minValue="0" maxValue="100" defaultValue="100">
+				<Size x="5" y="24"/>
+				<Layers>
+					<Layer level="BACKGROUND">
+						<Texture>
+							<Color r="1.0" g="0.0" b="0.0"/>					
+						</Texture>
+					</Layer>						
+				</Layers>
+				<Anchors>
+					<Anchor point="TOPLEFT">
+						<Offset>
+							<AbsDimension x="2" y="-2"/>
+						</Offset>
+					</Anchor>
+				</Anchors>				
+				<BarTexture file="Interface\TargetingFrame\UI-StatusBar" />
+				<BarColor r="0.0" g="0.0" b="1.0"/>
+				<Scripts>
+					<OnLoad function="Healium_ManaStatusBar_OnLoad"/>
+					<OnShow>
+						self:SetFrameLevel(self:GetParent():GetFrameLevel() + 3);
+					</OnShow>
+				</Scripts>
+			</StatusBar>
+			<Frame parentKey="CurseBar" alpha="0">
+				<Size x="124" y="32"/>
+				<Anchors>
+					<Anchor point="CENTER"></Anchor>
+				</Anchors>			
+				<Scripts>
+					<OnLoad>
+						if BackdropTemplateMixin then
+							Mixin(self, BackdropTemplateMixin)
+						end
+
+						self:SetBackdrop({
+							edgeFile = "Interface/Tooltips/UI-Tooltip-Border",
+							edgeSize = 24,
+							insets = {left = 0, right = 0, top = 0, bottom = 0},
+						})	
+					</OnLoad>				
+					<OnShow>
+						self:SetFrameLevel(self:GetParent():GetFrameLevel() + 4);
+					</OnShow>
+				</Scripts>	
+			</Frame>			
+			<Frame parentKey="AggroBar" alpha="0">
+				<Size x="110" y="20"/>
+				<Anchors>
+					<Anchor point="CENTER"></Anchor>
+				</Anchors>			
+				<Scripts>
+					<OnLoad>
+						if BackdropTemplateMixin then
+							Mixin(self, BackdropTemplateMixin)
+						end
+						
+						self:SetBackdrop({
+							tile = true,
+							edgeFile = "Interface/Tooltips/UI-Tooltip-Border",
+							edgeSize = 12,
+							insets = {left = 0, right = 0, top = 0, bottom = 0},
+						})							
+					</OnLoad>
+					<OnShow>
+						self:SetFrameLevel(self:GetParent():GetFrameLevel() + 4);
+					</OnShow>
+				</Scripts>					
+			</Frame>						
+		</Frames>
+		<Scripts>
+			<OnLoad>
+				if BackdropTemplateMixin then
+					Mixin(self, BackdropTemplateMixin)
+				end
+				
+				self:SetBackdrop({
+					tile = true,
+					tileSize = 16,				
+					edgeFile = "Interface/Tooltips/UI-Tooltip-Border",
+					edgeSize = 12,
+					insets = {left = 0, right = 0, top = 0, bottom = 0},
+				})		
+				HealiumUnitFrames_Button_OnLoad(self)
+			</OnLoad>
+			<OnShow>HealiumUnitFrames_Button_OnShow(self)</OnShow>
+			<OnHide>HealiumUnitFrames_Button_OnHide(self)</OnHide>
+			<OnAttributeChanged>HealiumUnitFrames_Button_OnAttributeChanged(self, name, value)</OnAttributeChanged>
+			<OnMouseDown>HealiumUnitFrames_Button_OnMouseDown(self, button)</OnMouseDown>
+			<OnMouseUp>HealiumUnitFrames_Button_OnMouseUp(self, button)</OnMouseUp>
+		</Scripts>
+	</Button>
+</Ui>
